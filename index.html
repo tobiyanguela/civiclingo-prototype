@@ -1,0 +1,1693 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HuddleUp · CivicLingo — Prototype</title>
+<style>
+/* ─── RESET ─────────────────────────────────────────────── */
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{background:#1a0a3e;display:flex;justify-content:center;align-items:center;min-height:100vh;font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',sans-serif}
+
+/* ─── PHONE FRAME ────────────────────────────────────────── */
+.phone{width:393px;height:852px;background:#3d1b8e;border-radius:52px;overflow:hidden;position:relative;box-shadow:0 50px 120px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.08);flex-shrink:0}
+@media(max-width:480px){body{background:#3d1b8e;align-items:flex-start}.phone{width:100vw;height:100dvh;border-radius:0;box-shadow:none}}
+
+/* ─── SCREEN SYSTEM ─────────────────────────────────────── */
+.screen{position:absolute;inset:0;display:none;flex-direction:column;overflow:hidden;background:#3d1b8e}
+.screen.active{display:flex}
+.scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.scroll::-webkit-scrollbar{display:none}
+
+/* ─── DESIGN TOKENS ──────────────────────────────────────── */
+:root{
+  --purple:#3d1b8e;
+  --dpurple:#2a1168;
+  --mpurple:#4a2a9e;
+  --lpurple:#5a3ba8;
+  --lime:#c4ff00;
+  --coral:#ff4b6e;
+  --white:#ffffff;
+  --text-dark:#0f0626;
+}
+
+/* ─── TYPOGRAPHY ─────────────────────────────────────────── */
+.t-white{color:#fff}
+.t-lime{color:var(--lime)}
+.t-muted{color:rgba(255,255,255,.55)}
+.t-dark{color:var(--text-dark)}
+.fw7{font-weight:700}
+.fw8{font-weight:800}
+.fw9{font-weight:900}
+
+/* ─── BUTTONS ────────────────────────────────────────────── */
+.btn{width:100%;padding:17px;border:none;border-radius:100px;font-size:16px;font-weight:700;cursor:pointer;transition:opacity .15s}
+.btn:active{opacity:.85}
+.btn-lime{background:var(--lime);color:var(--text-dark)}
+.btn-white{background:#fff;color:var(--text-dark)}
+.btn-ghost{background:transparent;color:#fff;font-size:15px;text-decoration:underline;border:none;cursor:pointer;padding:10px;width:100%;font-weight:500}
+.btn-disabled{opacity:.38;pointer-events:none}
+
+/* ─── PROGRESS BAR (onboarding) ─────────────────────────── */
+.ob-progress{display:flex;gap:6px;padding:20px 28px 0}
+.ob-seg{flex:1;height:4px;border-radius:100px;background:rgba(255,255,255,.22)}
+.ob-seg.on{background:var(--lime)}
+
+/* ─── BOTTOM NAV ─────────────────────────────────────────── */
+.nav-wrap{padding:10px 28px 24px;display:flex;justify-content:center;flex-shrink:0}
+.nav-pill{background:var(--dpurple);border-radius:100px;padding:6px 10px;display:flex;gap:6px;align-items:center}
+.nav-icon{width:52px;height:52px;border-radius:100px;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:background .2s}
+.nav-icon.active{background:var(--lime)}
+.nav-icon svg{width:22px;height:22px}
+.nav-icon:not(.active) svg{fill:rgba(255,255,255,.55);stroke:none}
+.nav-icon.active svg{fill:var(--text-dark);stroke:none}
+
+/* ─── CARDS ──────────────────────────────────────────────── */
+.card-white{background:#fff;border-radius:20px;padding:16px;color:var(--text-dark)}
+.card-dark{background:var(--dpurple);border-radius:20px;padding:18px;color:#fff}
+.card-coral{background:var(--coral);border-radius:20px;padding:18px;color:#fff}
+.card-lime{background:var(--lime);border-radius:20px;padding:18px;color:var(--text-dark)}
+.card-mid{background:var(--lpurple);border-radius:20px;padding:18px;color:#fff}
+
+/* ─── PTS BADGE ─────────────────────────────────────────── */
+.pts{background:var(--dpurple);color:var(--lime);font-size:12px;font-weight:700;padding:5px 10px;border-radius:100px;display:inline-flex;align-items:center;gap:3px;white-space:nowrap;flex-shrink:0}
+
+/* ─── SECTION LABEL ─────────────────────────────────────── */
+.sec-label{font-size:11px;font-weight:700;letter-spacing:2px;color:rgba(255,255,255,.45);margin-bottom:10px}
+
+/* ─── TOPIC GRID ─────────────────────────────────────────── */
+.topic-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding-bottom:4px}
+.topic-card{background:#fff;border-radius:16px;padding:14px 12px;display:flex;align-items:center;gap:10px;cursor:pointer;border:2.5px solid transparent;transition:all .2s}
+.topic-card.sel{border-color:var(--coral);background:#fff8f9}
+.topic-card .tc-emoji{font-size:24px;flex-shrink:0}
+.topic-card .tc-label{font-size:13px;font-weight:600;color:#1a0a3e;line-height:1.3}
+.topic-card.sel .tc-label{color:var(--coral)}
+
+/* ─── COACHING CARDS ─────────────────────────────────────── */
+.coach-card{background:#fff;border-radius:18px;padding:18px;cursor:pointer;border:2.5px solid transparent;transition:all .2s;position:relative}
+.coach-card.sel{border-color:var(--coral);background:#fff4f6}
+.coach-card .cc-check{position:absolute;top:14px;right:14px;width:24px;height:24px;background:var(--coral);border-radius:100px;display:none;align-items:center;justify-content:center}
+.coach-card.sel .cc-check{display:flex}
+.coach-card .cc-title{font-size:16px;font-weight:700;color:#1a0a3e;margin-bottom:4px}
+.coach-card .cc-desc{font-size:13px;color:#666;line-height:1.4}
+
+/* ─── HOME CAROUSEL ─────────────────────────────────────── */
+.carousel-wrap{display:flex;gap:12px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.carousel-wrap::-webkit-scrollbar{display:none}
+.c-card{min-width:280px;border-radius:20px;padding:20px;flex-shrink:0;position:relative;overflow:hidden}
+.dots-row{display:flex;justify-content:center;gap:6px;margin-top:10px}
+.dot{width:7px;height:7px;border-radius:100px;background:rgba(255,255,255,.25)}
+.dot.active{background:var(--lime)}
+
+/* ─── DAILY HABITS CAROUSEL ─────────────────────────────── */
+.habit-card{min-width:172px;background:#fff;border-radius:18px;padding:16px;flex-shrink:0;display:flex;flex-direction:column;gap:10px}
+.habit-card .hc-icon{font-size:30px}
+.habit-card .hc-title{font-size:13px;font-weight:700;color:#1a0a3e;line-height:1.3}
+.habit-card .hc-sub{font-size:11px;color:#999;margin-top:2px}
+
+/* ─── CIVIC CHALLENGE ROW ────────────────────────────────── */
+.chal-row{background:#fff;border-radius:18px;padding:14px 16px;display:flex;align-items:center;gap:12px;cursor:pointer;transition:opacity .15s}
+.chal-row:active{opacity:.85}
+.chal-row .cr-icon{font-size:28px;flex-shrink:0}
+.chal-row .cr-info{flex:1}
+.chal-row .cr-title{font-size:14px;font-weight:700;color:#1a0a3e}
+.chal-row .cr-sub{font-size:12px;color:#888;margin-top:2px}
+
+/* ─── NOVA CHAT ──────────────────────────────────────────── */
+.chat-msg-nova{max-width:78%;color:#fff;font-size:15px;line-height:1.55}
+.chat-msg-user{align-self:flex-end;max-width:78%}
+.chat-bubble-user{background:var(--lpurple);border-radius:20px 20px 4px 20px;padding:12px 16px;color:#fff;font-size:15px;line-height:1.5}
+.chat-ts{font-size:11px;color:rgba(255,255,255,.38);margin-top:4px}
+.chat-ts.right{text-align:right}
+.prompt-pill{background:var(--lime);color:var(--text-dark);font-size:13px;font-weight:600;padding:9px 18px;border-radius:100px;border:none;cursor:pointer;white-space:nowrap;flex-shrink:0}
+.chat-input-wrap{display:flex;gap:10px;align-items:center;padding:8px 16px 30px}
+.chat-input-inner{flex:1;background:rgba(255,255,255,.12);border-radius:100px;padding:13px 20px;display:flex}
+.chat-input-inner input{background:none;border:none;outline:none;color:#fff;font-size:15px;width:100%}
+.chat-input-inner input::placeholder{color:rgba(255,255,255,.38)}
+.send-btn{width:46px;height:46px;background:var(--lime);border-radius:100px;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+
+/* ─── SMART MATCHES TABS ─────────────────────────────────── */
+.tabs-row{display:flex;border-bottom:1px solid rgba(255,255,255,.12)}
+.tab{flex:1;text-align:center;padding:14px;font-size:13px;font-weight:700;letter-spacing:.08em;color:rgba(255,255,255,.4);border-bottom:2.5px solid transparent;cursor:pointer;transition:all .2s}
+.tab.active{color:#fff;border-bottom-color:var(--lime)}
+
+/* ─── PEER ROW ───────────────────────────────────────────── */
+.peer-row{background:#fff;border-radius:18px;padding:14px 16px;display:flex;align-items:center;gap:12px;cursor:pointer;transition:opacity .15s}
+.peer-row:active{opacity:.85}
+.peer-avatar{width:52px;height:52px;border-radius:100px;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0}
+.peer-name{font-size:15px;font-weight:700;color:#1a0a3e}
+.peer-role{font-size:12px;color:#888;margin-top:2px}
+.peer-pct{font-size:22px;font-weight:800;color:#1a0a3e;text-align:right}
+.peer-pct-label{font-size:11px;color:#aaa;text-align:right}
+.best-badge{background:#ffe0e6;color:var(--coral);font-size:10px;font-weight:700;padding:3px 8px;border-radius:100px;display:inline-block;margin-top:4px;letter-spacing:.05em}
+
+/* ─── PROFILE ────────────────────────────────────────────── */
+.profile-photo{width:96px;height:96px;border-radius:100px;background:linear-gradient(135deg,var(--coral),#9b59b6);display:flex;align-items:center;justify-content:center;font-size:40px;flex-shrink:0}
+.identity-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.identity-card{background:#fff;border-radius:16px;padding:14px}
+.identity-label{font-size:10px;font-weight:700;letter-spacing:.1em;color:#aaa;margin-bottom:4px}
+.identity-value{font-size:13px;font-weight:600;color:#1a0a3e;line-height:1.4}
+.badge-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.badge-item{border-radius:16px;padding:14px 10px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
+.badge-item .bi-icon{font-size:28px}
+.badge-item .bi-name{font-size:11px;font-weight:700;color:#1a0a3e;line-height:1.3}
+
+/* ─── BACK BUTTON ────────────────────────────────────────── */
+.back-btn{width:38px;height:38px;background:rgba(255,255,255,.12);border-radius:100px;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0}
+
+/* ─── NOTIFICATION BELL ──────────────────────────────────── */
+.notif-btn{position:relative;width:42px;height:42px;background:rgba(255,255,255,.1);border-radius:100px;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0}
+.notif-badge{position:absolute;top:6px;right:6px;width:9px;height:9px;background:#ff4b6e;border-radius:100px;border:2px solid #3d1b8e}
+
+/* ─── CHALLENGE TYPE BADGES ──────────────────────────────── */
+.ch-type-write{background:rgba(196,255,0,.18);color:#7a9800;font-size:10px;font-weight:700;padding:4px 10px;border-radius:100px;letter-spacing:.06em;display:inline-block}
+.ch-type-quiz {background:rgba(196,255,0,.18);color:#7a9800;font-size:10px;font-weight:700;padding:4px 10px;border-radius:100px;letter-spacing:.06em;display:inline-block}
+.ch-type-poll {background:rgba(255,75,110,.13);color:#c02448;font-size:10px;font-weight:700;padding:4px 10px;border-radius:100px;letter-spacing:.06em;display:inline-block}
+.ch-tag{background:rgba(61,27,142,.1);color:#3d1b8e;font-size:9px;font-weight:700;padding:3px 8px;border-radius:100px;letter-spacing:.06em;display:inline-block}
+
+/* ─── QUIZ OPTIONS ───────────────────────────────────────── */
+.quiz-opt{background:#fff;border-radius:16px;padding:14px 16px;display:flex;align-items:center;gap:12px;border:2.5px solid transparent;cursor:pointer;transition:all .2s;margin-bottom:8px}
+.quiz-opt.sel{border-color:var(--lime);background:#f7ffe0}
+.quiz-letter{width:28px;height:28px;border-radius:100px;background:rgba(61,27,142,.1);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#3d1b8e;flex-shrink:0}
+.quiz-opt.sel .quiz-letter{background:var(--lime);color:#0f0626}
+.quiz-opt-txt{font-size:14px;color:#222;line-height:1.4;flex:1}
+
+/* ─── POLL BARS ──────────────────────────────────────────── */
+.poll-row{margin-bottom:12px}
+.poll-lbl{font-size:12px;font-weight:600;color:#222;margin-bottom:4px;display:flex;justify-content:space-between}
+.poll-pct{color:#3d1b8e;font-weight:700}
+.poll-track{background:rgba(61,27,142,.1);border-radius:100px;height:8px}
+.poll-fill{border-radius:100px;height:8px}
+.poll-fill.lime{background:var(--lime)}
+.poll-fill.purple{background:#3d1b8e}
+
+/* ─── NOTIFICATION ITEMS ─────────────────────────────────── */
+.notif-item{background:#fff;border-radius:18px;padding:14px 16px;display:flex;align-items:flex-start;gap:12px;margin-bottom:10px}
+.notif-dot{width:10px;height:10px;border-radius:100px;flex-shrink:0;margin-top:4px}
+</style>
+</head>
+<body>
+<div class="phone" id="phone">
+
+<!-- ══════════════════════════════════════════════════════
+     S0 — SPLASH
+══════════════════════════════════════════════════════ -->
+<div class="screen active" id="s0">
+  <!-- Purple cloud decorations -->
+  <svg style="position:absolute;bottom:0;left:0;width:100%;pointer-events:none" viewBox="0 0 393 160" preserveAspectRatio="none">
+    <ellipse cx="50" cy="170" rx="90" ry="70" fill="#2a1168" opacity=".55"/>
+    <ellipse cx="200" cy="175" rx="130" ry="75" fill="#2a1168" opacity=".4"/>
+    <ellipse cx="360" cy="170" rx="90" ry="70" fill="#2a1168" opacity=".55"/>
+  </svg>
+
+  <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:52px 36px 24px;gap:20px;position:relative">
+    <!-- CivicLingo logo -->
+    <img src="data:image/png;base64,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" width="136" height="136" alt="CivicLingo" style="display:block">
+
+    <!-- Brand text -->
+    <div style="text-align:center;margin-top:4px">
+      <div style="color:#fff;font-size:34px;font-weight:900;letter-spacing:-.5px;line-height:1.1">CivicLingo</div>
+      <div style="color:rgba(255,255,255,.65);font-size:13px;font-weight:600;letter-spacing:2.5px;margin-top:8px">FIND YOUR PEOPLE, FIND YOUR WAY</div>
+    </div>
+  </div>
+
+  <!-- Login buttons -->
+  <div style="padding:0 32px 52px;display:flex;flex-direction:column;gap:12px;position:relative">
+    <div style="color:rgba(255,255,255,.5);font-size:14px;text-align:center;margin-bottom:4px">Register or Log in</div>
+    <button class="btn btn-lime" onclick="go('s1')" style="display:flex;align-items:center;justify-content:center;gap:10px;color:#3d1b8e">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path fill="#3d1b8e" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#3d1b8e" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#3d1b8e" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#3d1b8e" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
+      Continue with Google
+    </button>
+    <button class="btn btn-white" onclick="go('s1')" style="display:flex;align-items:center;justify-content:center;gap:10px;color:#3d1b8e">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.8-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z" fill="#3d1b8e"/></svg>
+      Continue with Apple
+    </button>
+  </div>
+</div>
+
+
+<!-- ══════════════════════════════════════════════════════
+     S1 — START YOUR JOURNEY
+══════════════════════════════════════════════════════ -->
+<div class="screen" id="s1">
+  <div class="ob-progress">
+    <div class="ob-seg on"></div>
+    <div class="ob-seg"></div>
+    <div class="ob-seg"></div>
+  </div>
+  <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px;gap:28px;text-align:center">
+    <!-- Diamond icon -->
+    <div style="width:88px;height:88px;background:var(--coral);border-radius:24px;transform:rotate(45deg);display:flex;align-items:center;justify-content:center;box-shadow:0 16px 36px rgba(255,75,110,.35)">
+      <span style="transform:rotate(-45deg);font-size:38px">✦</span>
+    </div>
+    <div>
+      <h1 style="color:#fff;font-size:28px;font-weight:800;margin-bottom:12px;line-height:1.2">Start your journey</h1>
+      <p style="color:rgba(255,255,255,.65);font-size:15px;line-height:1.65">Tell us what matters to you so we can match you with the right people, challenges, and causes.</p>
+    </div>
+  </div>
+  <div style="padding:20px 32px 48px;display:flex;flex-direction:column;gap:12px">
+    <button class="btn btn-lime" onclick="go('s2')">Start</button>
+    <button class="btn-ghost" onclick="go('s0')">Go Back</button>
+  </div>
+</div>
+
+
+<!-- ══════════════════════════════════════════════════════
+     S2 — TOPICS
+══════════════════════════════════════════════════════ -->
+<div class="screen" id="s2">
+  <div class="ob-progress">
+    <div class="ob-seg on"></div>
+    <div class="ob-seg on"></div>
+    <div class="ob-seg"></div>
+  </div>
+  <div style="padding:8px 24px 14px">
+    <h2 style="color:#fff;font-size:22px;font-weight:800;margin-bottom:4px">What do you care about<br>the most?</h2>
+    <p style="color:rgba(255,255,255,.5);font-size:13px">Choose 3 to 5 topics</p>
+  </div>
+  <div class="scroll" style="padding:0 24px">
+    <div class="topic-grid" id="topicGrid"></div>
+    <div style="height:16px"></div>
+  </div>
+  <div style="padding:14px 24px 40px">
+    <button class="btn btn-lime btn-disabled" id="topicsNext" onclick="go('s4')">Next Step</button>
+  </div>
+</div>
+
+
+<!-- ══════════════════════════════════════════════════════
+     S4 — COACHING STYLE
+══════════════════════════════════════════════════════ -->
+<div class="screen" id="s4">
+  <div class="ob-progress">
+    <div class="ob-seg on"></div>
+    <div class="ob-seg on"></div>
+    <div class="ob-seg on"></div>
+  </div>
+  <div style="padding:8px 24px 14px">
+    <h2 style="color:#fff;font-size:22px;font-weight:800;margin-bottom:4px">What's your coaching style?</h2>
+    <p style="color:rgba(255,255,255,.5);font-size:13px">Choose how you'd like Nova to guide you</p>
+  </div>
+  <div class="scroll" style="padding:0 24px">
+    <div style="display:flex;flex-direction:column;gap:10px" id="coachingGrid"></div>
+    <div style="height:16px"></div>
+  </div>
+  <div style="padding:14px 24px 40px">
+    <button class="btn btn-lime btn-disabled" id="coachingNext" onclick="go('s6')">Next Step</button>
+  </div>
+</div>
+
+
+<!-- ══════════════════════════════════════════════════════
+     S6 — GREAT START
+══════════════════════════════════════════════════════ -->
+<div class="screen" id="s6" style="overflow:hidden">
+  <!-- Coral top with drip -->
+  <div style="background:var(--coral);position:relative;height:220px;flex-shrink:0;overflow:hidden">
+    <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:72px;padding-bottom:24px">🎉</div>
+    <svg style="position:absolute;bottom:-1px;width:100%" viewBox="0 0 393 70" preserveAspectRatio="none">
+      <path d="M0,0 Q80,70 196,35 Q310,0 393,60 L393,70 L0,70 Z" fill="#3d1b8e"/>
+    </svg>
+  </div>
+  <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px;text-align:center;gap:16px">
+    <h1 style="color:#fff;font-size:32px;font-weight:900">Great start!</h1>
+    <p style="color:rgba(255,255,255,.7);font-size:16px;line-height:1.6">You're all set. Ready for your first challenge?</p>
+  </div>
+  <div style="padding:20px 32px 52px;display:flex;flex-direction:column;gap:12px">
+    <button class="btn btn-lime" onclick="go('s7')">Start Your First Challenge</button>
+    <button class="btn btn-white" onclick="go('s7')">Explore the App</button>
+  </div>
+</div>
+
+
+<!-- ══════════════════════════════════════════════════════
+     S7 — HOME
+══════════════════════════════════════════════════════ -->
+<div class="screen" id="s7">
+  <div class="scroll" style="padding:24px 20px 0">
+
+    <!-- ── Header ── -->
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:20px">
+      <div>
+        <h1 style="color:#fff;font-size:26px;font-weight:800">Hi, Ethan 👋</h1>
+        <p class="t-muted" style="font-size:14px;margin-top:2px">Ready to take action today?</p>
+      </div>
+      <div class="notif-btn" onclick="go('s-notifs')">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="rgba(255,255,255,.7)" stroke-width="2" stroke-linecap="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        <div class="notif-badge"></div>
+      </div>
+    </div>
+
+    <!-- ── Level Card ── -->
+    <div class="card-lime" style="display:flex;align-items:center;gap:14px;margin-bottom:16px">
+      <div style="width:52px;height:52px;background:#2a1168;border-radius:100px;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:24px">⚡</div>
+      <div style="flex:1">
+        <div style="font-size:11px;font-weight:700;color:#2a1168;letter-spacing:1px;margin-bottom:2px">CURIOUS MIND · LEVEL 1</div>
+        <div style="font-size:19px;font-weight:800;color:#0f0626">TOTAL POINTS <span>20</span></div>
+        <div style="background:rgba(42,17,104,.18);border-radius:100px;height:5px;margin:7px 0 4px">
+          <div style="background:#2a1168;width:20%;height:100%;border-radius:100px"></div>
+        </div>
+        <div style="font-size:12px;color:#2a1168">80 points to next level</div>
+      </div>
+    </div>
+
+    <!-- ── Hero Carousel ── -->
+    <div style="margin-bottom:18px">
+      <div class="carousel-wrap" id="homeCarousel">
+        <!-- Coach message card -->
+        <div class="c-card card-dark" style="overflow:visible">
+          <div style="position:absolute;top:-8px;right:-8px;font-size:48px;opacity:.18;pointer-events:none">✦</div>
+          <div style="color:var(--lime);font-size:10px;font-weight:700;letter-spacing:1.5px;margin-bottom:8px">FROM YOUR COACH</div>
+          <div style="color:#fff;font-size:16px;font-weight:700;margin-bottom:18px;line-height:1.4">New message from<br>your coach!</div>
+          <button style="background:#fff;color:#1a0a3e;font-weight:700;font-size:14px;padding:10px 22px;border-radius:100px;border:none;cursor:pointer" onclick="go('s8')">View message →</button>
+        </div>
+        <!-- Verify identity card -->
+        <div class="c-card card-coral" style="overflow:visible">
+          <div style="position:absolute;top:-20px;right:-16px;font-size:90px;opacity:.15;pointer-events:none">☁</div>
+          <div style="color:rgba(255,255,255,.8);font-size:10px;font-weight:700;letter-spacing:1.5px;margin-bottom:8px">ACTION NEEDED</div>
+          <div style="color:#fff;font-size:16px;font-weight:700;margin-bottom:18px;line-height:1.4">Don't forget to verify<br>your identity</div>
+          <button style="background:#fff;color:var(--coral);font-weight:700;font-size:14px;padding:10px 22px;border-radius:100px;border:none;cursor:pointer" onclick="go('s-verify')">Verify now →</button>
+        </div>
+        <!-- Complete profile card -->
+        <div class="c-card card-mid">
+          <div style="color:rgba(255,255,255,.6);font-size:10px;font-weight:700;letter-spacing:1.5px;margin-bottom:8px">YOUR PROFILE</div>
+          <div style="color:#fff;font-size:16px;font-weight:700;margin-bottom:8px">Complete your profile</div>
+          <div style="background:rgba(255,255,255,.18);border-radius:100px;height:5px;margin-bottom:4px">
+            <div style="background:var(--lime);width:60%;height:100%;border-radius:100px"></div>
+          </div>
+          <div style="color:rgba(255,255,255,.65);font-size:12px;margin-bottom:16px">60% complete</div>
+          <button style="background:var(--lime);color:#1a0a3e;font-weight:700;font-size:14px;padding:10px 22px;border-radius:100px;border:none;cursor:pointer" onclick="go('s10')">Finish profile →</button>
+        </div>
+      </div>
+      <div class="dots-row"><div class="dot active"></div><div class="dot"></div><div class="dot"></div></div>
+    </div>
+
+    <!-- ── Daily Habits ── -->
+    <div style="margin-bottom:20px">
+      <div class="sec-label">DAILY HABITS</div>
+      <div style="display:flex;gap:12px;overflow-x:auto;scrollbar-width:none;padding-bottom:4px">
+        <div class="habit-card">
+          <div class="hc-icon">👤</div>
+          <div>
+            <div class="hc-title">Complete your profile</div>
+            <div class="hc-sub">Add your location and a few details</div>
+          </div>
+          <span class="pts">⚡ 50 pts</span>
+        </div>
+        <div class="habit-card">
+          <div class="hc-icon">🔥</div>
+          <div>
+            <div class="hc-title">Use the app 3 days in a row</div>
+            <div class="hc-sub">Build your streak</div>
+          </div>
+          <span class="pts">⚡ 30 pts</span>
+        </div>
+        <div class="habit-card">
+          <div class="hc-icon">💬</div>
+          <div>
+            <div class="hc-title">Start a chat with your coach</div>
+            <div class="hc-sub">Ask your first question</div>
+          </div>
+          <span class="pts">⚡ 30 pts</span>
+        </div>
+        <div class="habit-card">
+          <div class="hc-icon">🤝</div>
+          <div>
+            <div class="hc-title">Connect with a peer match</div>
+            <div class="hc-sub">Start a conversation</div>
+          </div>
+          <span class="pts">⚡ 25 pts</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Civic Challenges ── -->
+    <div style="margin-bottom:24px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <div class="sec-label" style="margin-bottom:0">CIVIC CHALLENGES</div>
+        <div style="color:var(--lime);font-size:13px;font-weight:600;cursor:pointer" onclick="go('s-all-challenges')">See all</div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <div class="chal-row" onclick="go('s-chal-write')">
+          <div class="cr-icon">✏️</div>
+          <div class="cr-info">
+            <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px">
+              <span class="ch-type-write">WRITE</span>
+              <span class="ch-tag">REFLECT</span>
+            </div>
+            <div class="cr-title">Share your perspective</div>
+            <div class="cr-sub">Open-ended reflection · Tier 1</div>
+          </div>
+          <span class="pts">⚡ 25</span>
+        </div>
+        <div class="chal-row" onclick="go('s-chal-quiz')">
+          <div class="cr-icon">🧠</div>
+          <div class="cr-info">
+            <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px">
+              <span class="ch-type-quiz">QUIZ</span>
+              <span class="ch-tag">LEARN</span>
+            </div>
+            <div class="cr-title">Civic knowledge check</div>
+            <div class="cr-sub">Multiple-choice fact check · Tier 1</div>
+          </div>
+          <span class="pts">⚡ 20</span>
+        </div>
+        <div class="chal-row" onclick="go('s-chal-poll')">
+          <div class="cr-icon">📊</div>
+          <div class="cr-info">
+            <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px">
+              <span class="ch-type-poll">POLL</span>
+              <span class="ch-tag">VOTE</span>
+            </div>
+            <div class="cr-title">Biggest barrier to civic engagement?</div>
+            <div class="cr-sub">Community vote + live results</div>
+          </div>
+          <span class="pts">⚡ 15</span>
+        </div>
+      </div>
+    </div>
+    <div style="height:12px"></div>
+  </div>
+  <!-- Bottom Nav -->
+  <div class="nav-wrap">
+    <div class="nav-pill">
+      <div class="nav-icon active" onclick="go('s7')"><svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></div>
+      <div class="nav-icon" onclick="go('s9')"><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
+      <div class="nav-icon" onclick="go('s8')"><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div>
+      <div class="nav-icon" onclick="go('s10')"><svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></div>
+    </div>
+  </div>
+</div>
+
+
+<!-- ══════════════════════════════════════════════════════
+     S-CHALLENGE — CHALLENGE DETAIL
+══════════════════════════════════════════════════════ -->
+<div class="screen" id="s-challenge">
+  <!-- Header -->
+  <div style="padding:24px 20px 20px;display:flex;align-items:center;gap:12px">
+    <div class="back-btn" onclick="go('s7')">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"><polyline points="15 18 9 12 15 6"/></svg>
+    </div>
+    <h2 style="color:#fff;font-size:18px;font-weight:800">Challenge Detail</h2>
+  </div>
+  <div class="scroll" style="padding:0 20px">
+    <!-- Hero -->
+    <div style="background:linear-gradient(145deg,#2a1168,#3d1b8e);border-radius:24px;padding:24px;margin-bottom:16px;border:1.5px solid rgba(196,255,0,.25)">
+      <div style="font-size:56px;margin-bottom:12px">🌍</div>
+      <div style="display:flex;gap:8px;margin-bottom:12px">
+        <span style="background:rgba(196,255,0,.18);color:var(--lime);font-size:11px;font-weight:700;padding:5px 10px;border-radius:100px">TIER 1</span>
+        <span style="background:rgba(255,255,255,.1);color:#fff;font-size:11px;font-weight:700;padding:5px 10px;border-radius:100px">LEARN</span>
+      </div>
+      <h2 style="color:#fff;font-size:22px;font-weight:800;margin-bottom:8px;line-height:1.3">Learn one fact about climate</h2>
+      <p style="color:rgba(255,255,255,.65);font-size:14px;line-height:1.6;margin-bottom:16px">Expand your awareness by finding and sharing one fact about climate change that you didn't know before.</p>
+      <div style="display:flex;gap:10px">
+        <span class="pts" style="font-size:13px">⚡ 20 pts</span>
+        <span style="background:rgba(255,255,255,.1);color:rgba(255,255,255,.7);font-size:12px;font-weight:600;padding:5px 12px;border-radius:100px">⏱ ~5 min</span>
+      </div>
+    </div>
+    <!-- Steps -->
+    <div class="card-white" style="margin-bottom:12px">
+      <div style="font-size:12px;font-weight:700;letter-spacing:.1em;color:#aaa;margin-bottom:12px">HOW TO COMPLETE</div>
+      <div style="display:flex;flex-direction:column;gap:14px">
+        <div style="display:flex;gap:12px;align-items:flex-start">
+          <div style="width:28px;height:28px;background:var(--lime);border-radius:100px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;color:#1a0a3e;flex-shrink:0">1</div>
+          <div style="font-size:14px;color:#333;line-height:1.5;padding-top:4px">Find one new fact about climate change from a reliable source</div>
+        </div>
+        <div style="display:flex;gap:12px;align-items:flex-start">
+          <div style="width:28px;height:28px;background:var(--lime);border-radius:100px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;color:#1a0a3e;flex-shrink:0">2</div>
+          <div style="font-size:14px;color:#333;line-height:1.5;padding-top:4px">Write it down in the field below in your own words</div>
+        </div>
+        <div style="display:flex;gap:12px;align-items:flex-start">
+          <div style="width:28px;height:28px;background:var(--lime);border-radius:100px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;color:#1a0a3e;flex-shrink:0">3</div>
+          <div style="font-size:14px;color:#333;line-height:1.5;padding-top:4px">Share it to earn your points!</div>
+        </div>
+      </div>
+    </div>
+    <!-- Input -->
+    <div class="card-white" style="margin-bottom:24px">
+      <div style="font-size:13px;font-weight:700;color:#1a0a3e;margin-bottom:8px">Share your fact</div>
+      <textarea placeholder="Type the climate fact you learned today..." style="width:100%;border:1.5px solid #e8e0ff;border-radius:12px;padding:12px;font-size:14px;color:#333;min-height:100px;outline:none;font-family:inherit;resize:none;line-height:1.5"></textarea>
+    </div>
+  </div>
+  <div style="padding:12px 20px 32px">
+    <button class="btn btn-lime" onclick="go('s7')">Submit Challenge ⚡ +20 pts</button>
+  </div>
+</div>
+
+
+<!-- ══════════════════════════════════════════════════════
+     S-CHAL-WRITE — WRITE CHALLENGE
+══════════════════════════════════════════════════════ -->
+<div class="screen" id="s-chal-write">
+  <div style="background:#2a1168;padding:20px 20px 18px;display:flex;align-items:center;gap:12px;flex-shrink:0">
+    <div class="back-btn" onclick="go('s7')">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"><polyline points="15 18 9 12 15 6"/></svg>
+    </div>
+    <h2 style="color:#fff;font-size:17px;font-weight:800;flex:1">Daily Challenge</h2>
+  </div>
+  <div class="scroll" style="padding:16px 18px">
+    <!-- Challenge card -->
+    <div class="card-white" style="margin-bottom:14px">
+      <div style="font-size:40px;margin-bottom:10px">✏️</div>
+      <div style="display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap">
+        <span class="ch-type-write">WRITE</span>
+        <span class="ch-tag">TIER 1</span>
+        <span class="ch-tag">REFLECT</span>
+      </div>
+      <div style="font-size:19px;font-weight:800;color:#0f0626;margin-bottom:6px;line-height:1.25">Share your perspective</div>
+      <div style="font-size:13px;color:#555;line-height:1.55;margin-bottom:14px">What's one local issue you'd love to see changed in your community?</div>
+      <span class="pts">⚡ 25 pts · ~5 min</span>
+    </div>
+    <!-- Response area -->
+    <div class="card-white" style="margin-bottom:14px">
+      <div style="font-size:12px;font-weight:700;letter-spacing:.1em;color:#aaa;margin-bottom:10px">YOUR RESPONSE</div>
+      <textarea id="writeResponse" placeholder="Share your thoughts here... What local issue matters most to you?" style="width:100%;border:1.5px solid #e8e0ff;border-radius:14px;padding:13px 14px;font-size:14px;color:#333;min-height:110px;outline:none;font-family:inherit;resize:none;line-height:1.6;background:#faf8ff"></textarea>
+      <div style="display:flex;justify-content:space-between;margin-top:8px">
+        <div style="font-size:11px;color:#bbb">Be specific and genuine 💬</div>
+        <div id="writeCount" style="font-size:11px;color:#bbb">0 / 300</div>
+      </div>
+    </div>
+    <!-- Tips -->
+    <div style="background:rgba(196,255,0,.1);border-radius:16px;padding:14px;margin-bottom:20px;border:1px solid rgba(196,255,0,.25)">
+      <div style="font-size:11px;font-weight:700;color:#5a7a00;letter-spacing:.08em;margin-bottom:6px">💡 TIPS FOR A GREAT RESPONSE</div>
+      <div style="font-size:13px;color:#4a6000;line-height:1.5">Be specific about the issue, explain why it matters to you, and suggest one small action that could help.</div>
+    </div>
+  </div>
+  <div style="padding:12px 18px 32px;flex-shrink:0">
+    <button class="btn btn-lime" onclick="showSuccess(25,'Write','✏️')">Submit Response ⚡ +25 pts</button>
+  </div>
+</div>
+
+
+<!-- ══════════════════════════════════════════════════════
+     S-CHAL-QUIZ — QUIZ CHALLENGE
+══════════════════════════════════════════════════════ -->
+<div class="screen" id="s-chal-quiz">
+  <div style="background:#2a1168;padding:20px 20px 18px;display:flex;align-items:center;gap:12px;flex-shrink:0">
+    <div class="back-btn" onclick="go('s7')">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"><polyline points="15 18 9 12 15 6"/></svg>
+    </div>
+    <h2 style="color:#fff;font-size:17px;font-weight:800;flex:1">Daily Challenge</h2>
+  </div>
+  <div class="scroll" style="padding:16px 18px">
+    <!-- Challenge card -->
+    <div class="card-white" style="margin-bottom:14px">
+      <div style="font-size:40px;margin-bottom:10px">🧠</div>
+      <div style="display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap">
+        <span class="ch-type-quiz">QUIZ</span>
+        <span class="ch-tag">TIER 1</span>
+        <span class="ch-tag">LEARN</span>
+      </div>
+      <div style="font-size:19px;font-weight:800;color:#0f0626;margin-bottom:6px;line-height:1.25">Civic knowledge check</div>
+      <div style="font-size:13px;color:#555;line-height:1.55;margin-bottom:14px">What % of eligible adults voted in the 2022 U.S. midterm elections?</div>
+      <span class="pts">⚡ 20 pts · ~3 min</span>
+    </div>
+    <!-- Options -->
+    <div id="quizOpts">
+      <div class="quiz-opt" onclick="selectQuiz(this,'A')"><div class="quiz-letter">A</div><div class="quiz-opt-txt">About 27%</div></div>
+      <div class="quiz-opt sel" onclick="selectQuiz(this,'B')"><div class="quiz-letter">B</div><div class="quiz-opt-txt">About 47%</div></div>
+      <div class="quiz-opt" onclick="selectQuiz(this,'C')"><div class="quiz-letter">C</div><div class="quiz-opt-txt">About 60%</div></div>
+      <div class="quiz-opt" onclick="selectQuiz(this,'D')"><div class="quiz-letter">D</div><div class="quiz-opt-txt">About 72%</div></div>
+    </div>
+    <!-- Result (hidden until answered) -->
+    <div id="quizResult" style="display:none;background:#f0fff0;border-radius:16px;padding:16px;margin-top:4px;border:1.5px solid #c4ff00">
+      <div style="font-size:13px;font-weight:700;color:#2a7a00;margin-bottom:4px">✅ Correct! About 47%</div>
+      <div style="font-size:12px;color:#446600;line-height:1.5">According to the U.S. Elections Project, approximately 46.9% of eligible voters cast ballots in the 2022 midterms — a historic high for a midterm election.</div>
+    </div>
+    <div style="height:20px"></div>
+  </div>
+  <div style="padding:12px 18px 32px;flex-shrink:0">
+    <button class="btn btn-lime" id="quizBtn" onclick="checkQuiz()">Check Answer ⚡ +20 pts</button>
+  </div>
+</div>
+
+
+<!-- ══════════════════════════════════════════════════════
+     S-CHAL-POLL — POLL CHALLENGE
+══════════════════════════════════════════════════════ -->
+<div class="screen" id="s-chal-poll">
+  <div style="background:#2a1168;padding:20px 20px 18px;display:flex;align-items:center;gap:12px;flex-shrink:0">
+    <div class="back-btn" onclick="go('s7')">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"><polyline points="15 18 9 12 15 6"/></svg>
+    </div>
+    <h2 style="color:#fff;font-size:17px;font-weight:800;flex:1">Community Poll</h2>
+  </div>
+  <div class="scroll" style="padding:16px 18px">
+    <!-- Challenge card -->
+    <div class="card-white" style="margin-bottom:14px">
+      <div style="font-size:40px;margin-bottom:10px">📊</div>
+      <div style="display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap">
+        <span class="ch-type-poll">POLL</span>
+        <span class="ch-tag">COMMUNITY</span>
+        <span class="ch-tag">VOTE</span>
+      </div>
+      <div style="font-size:19px;font-weight:800;color:#0f0626;margin-bottom:6px;line-height:1.25">Biggest barrier to civic engagement?</div>
+      <div style="font-size:13px;color:#555;line-height:1.55;margin-bottom:14px">Your answer shapes the community view</div>
+      <span class="pts">⚡ 15 pts · ~2 min</span>
+    </div>
+    <!-- Poll options (vote before results) -->
+    <div id="pollVote" class="card-white" style="margin-bottom:14px">
+      <div style="font-size:12px;font-weight:700;letter-spacing:.1em;color:#aaa;margin-bottom:12px">SELECT YOUR ANSWER</div>
+      <div id="pollOpts" style="display:flex;flex-direction:column;gap:8px">
+        <div class="quiz-opt" onclick="selectPoll(this,'A')" style="border-radius:14px">
+          <div class="quiz-letter" style="width:24px;height:24px;font-size:10px">A</div>
+          <div class="quiz-opt-txt">Lack of time</div>
+        </div>
+        <div class="quiz-opt" onclick="selectPoll(this,'B')" style="border-radius:14px">
+          <div class="quiz-letter" style="width:24px;height:24px;font-size:10px">B</div>
+          <div class="quiz-opt-txt">Distrust in the system</div>
+        </div>
+        <div class="quiz-opt" onclick="selectPoll(this,'C')" style="border-radius:14px">
+          <div class="quiz-letter" style="width:24px;height:24px;font-size:10px">C</div>
+          <div class="quiz-opt-txt">Don't know how to get involved</div>
+        </div>
+        <div class="quiz-opt" onclick="selectPoll(this,'D')" style="border-radius:14px">
+          <div class="quiz-letter" style="width:24px;height:24px;font-size:10px">D</div>
+          <div class="quiz-opt-txt">No local options or opportunities</div>
+        </div>
+      </div>
+    </div>
+    <!-- Poll results (shown after voting) -->
+    <div id="pollResults" class="card-white" style="display:none;margin-bottom:14px">
+      <div style="font-size:12px;font-weight:700;letter-spacing:.1em;color:#aaa;margin-bottom:14px">COMMUNITY RESULTS · 2,481 votes</div>
+      <div class="poll-row">
+        <div class="poll-lbl"><span>Lack of time</span><span class="poll-pct">38%</span></div>
+        <div class="poll-track"><div class="poll-fill lime" style="width:38%"></div></div>
+      </div>
+      <div class="poll-row">
+        <div class="poll-lbl"><span>Distrust in system</span><span class="poll-pct">31%</span></div>
+        <div class="poll-track"><div class="poll-fill purple" style="width:31%"></div></div>
+      </div>
+      <div class="poll-row">
+        <div class="poll-lbl"><span>Don't know how</span><span class="poll-pct">19%</span></div>
+        <div class="poll-track"><div class="poll-fill purple" style="width:19%"></div></div>
+      </div>
+      <div class="poll-row">
+        <div class="poll-lbl"><span>No local options</span><span class="poll-pct">12%</span></div>
+        <div class="poll-track"><div class="poll-fill purple" style="width:12%"></div></div>
+      </div>
+      <div id="pollVoteLabel" style="margin-top:10px;font-size:11px;color:#aaa">Your vote: <strong style="color:#3d1b8e">—</strong> · Results update live</div>
+    </div>
+    <div style="height:20px"></div>
+  </div>
+  <div style="padding:12px 18px 32px;flex-shrink:0">
+    <button class="btn btn-lime" id="pollBtn" onclick="submitPoll()">Submit Vote ⚡ +15 pts</button>
+  </div>
+</div>
+
+
+<!-- ══════════════════════════════════════════════════════
+     S-NOTIFS — NOTIFICATIONS
+══════════════════════════════════════════════════════ -->
+<div class="screen" id="s-notifs">
+  <div style="background:#2a1168;padding:20px 20px 18px;display:flex;align-items:center;gap:12px;flex-shrink:0">
+    <div class="back-btn" onclick="go('s7')">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"><polyline points="15 18 9 12 15 6"/></svg>
+    </div>
+    <h2 style="color:#fff;font-size:17px;font-weight:800;flex:1">Notifications</h2>
+    <div style="color:var(--lime);font-size:13px;font-weight:700;cursor:pointer">Mark all read</div>
+  </div>
+  <div class="scroll" style="padding:16px 18px">
+    <div style="font-size:11px;font-weight:700;letter-spacing:.12em;color:rgba(255,255,255,.4);margin-bottom:10px">TODAY</div>
+
+    <div class="notif-item">
+      <div class="notif-dot" style="background:#ff4b6e"></div>
+      <div style="flex:1">
+        <div style="font-size:14px;font-weight:700;color:#0f0626;margin-bottom:2px">New Challenge Available ✏️</div>
+        <div style="font-size:13px;color:#555;line-height:1.4">Your daily Write challenge is ready — share your perspective and earn 25 pts!</div>
+        <div style="font-size:11px;color:#aaa;margin-top:4px">2 minutes ago</div>
+      </div>
+    </div>
+
+    <div class="notif-item">
+      <div class="notif-dot" style="background:#c4ff00"></div>
+      <div style="flex:1">
+        <div style="font-size:14px;font-weight:700;color:#0f0626;margin-bottom:2px">Marcus sent you a message 👋</div>
+        <div style="font-size:13px;color:#555;line-height:1.4">"Hey! I saw your post about climate — I totally agree. Let's connect!"</div>
+        <div style="font-size:11px;color:#aaa;margin-top:4px">1 hour ago</div>
+      </div>
+    </div>
+
+    <div class="notif-item">
+      <div class="notif-dot" style="background:#c4ff00"></div>
+      <div style="flex:1">
+        <div style="font-size:14px;font-weight:700;color:#0f0626;margin-bottom:2px">New Match Found 🎯</div>
+        <div style="font-size:13px;color:#555;line-height:1.4">Sofia Chen is a 88% match! You both care about education reform. Say hello?</div>
+        <div style="font-size:11px;color:#aaa;margin-top:4px">3 hours ago</div>
+      </div>
+    </div>
+
+    <div style="font-size:11px;font-weight:700;letter-spacing:.12em;color:rgba(255,255,255,.4);margin-top:20px;margin-bottom:10px">YESTERDAY</div>
+
+    <div class="notif-item" style="opacity:.7">
+      <div class="notif-dot" style="background:#bbb"></div>
+      <div style="flex:1">
+        <div style="font-size:14px;font-weight:700;color:#0f0626;margin-bottom:2px">Quiz completed 🧠</div>
+        <div style="font-size:13px;color:#555;line-height:1.4">You earned 20 pts on yesterday's civic knowledge check. Keep going!</div>
+        <div style="font-size:11px;color:#aaa;margin-top:4px">Yesterday · 4:12 PM</div>
+      </div>
+    </div>
+
+    <div class="notif-item" style="opacity:.7">
+      <div class="notif-dot" style="background:#bbb"></div>
+      <div style="flex:1">
+        <div style="font-size:14px;font-weight:700;color:#0f0626;margin-bottom:2px">Community Poll is live 📊</div>
+        <div style="font-size:13px;color:#555;line-height:1.4">2,481 people voted on civic barriers. See the results and share your view.</div>
+        <div style="font-size:11px;color:#aaa;margin-top:4px">Yesterday · 9:00 AM</div>
+      </div>
+    </div>
+
+    <div class="notif-item" style="opacity:.7">
+      <div class="notif-dot" style="background:#bbb"></div>
+      <div style="flex:1">
+        <div style="font-size:14px;font-weight:700;color:#0f0626;margin-bottom:2px">Nova has a message for you 🧭</div>
+        <div style="font-size:13px;color:#555;line-height:1.4">Your coach Nova has personalized challenge recommendations ready for you.</div>
+        <div style="font-size:11px;color:#aaa;margin-top:4px">Yesterday · 8:30 AM</div>
+      </div>
+    </div>
+
+    <div style="height:16px"></div>
+  </div>
+</div>
+
+
+<!-- ══════════════════════════════════════════════════════
+     S8 — NOVA CHAT
+══════════════════════════════════════════════════════ -->
+<div class="screen" id="s8" style="background:#3d1b8e">
+  <!-- Header -->
+  <div style="background:#2a1168;padding:18px 20px 20px;display:flex;align-items:center;gap:12px;flex-shrink:0">
+    <div style="width:50px;height:50px;background:var(--lime);border-radius:100px;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0">🧭</div>
+    <div style="flex:1">
+      <div style="color:#fff;font-size:17px;font-weight:700">Nova</div>
+      <div style="color:rgba(255,255,255,.5);font-size:13px">Encouraging Coach</div>
+    </div>
+    <div style="width:38px;height:38px;background:rgba(255,255,255,.1);border-radius:100px;display:flex;align-items:center;justify-content:center;cursor:pointer" onclick="go('s7')">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="rgba(255,255,255,.7)" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </div>
+  </div>
+
+  <!-- Messages -->
+  <div class="scroll" style="padding:20px;display:flex;flex-direction:column;gap:14px" id="chatMsgs">
+    <div style="text-align:center;color:rgba(255,255,255,.35);font-size:12px">Today</div>
+    <div>
+      <div class="chat-msg-nova">Hi Ethan! 👋 Ready to take your first step today?</div>
+      <div class="chat-ts">9:30 AM</div>
+    </div>
+    <div>
+      <div class="chat-msg-nova">I'm Nova, your personal coach. Based on your interests in <strong style="color:var(--lime)">climate</strong> and <strong style="color:var(--lime)">education</strong>, I've lined up some great challenges for you.</div>
+      <div class="chat-ts">9:30 AM</div>
+    </div>
+    <div class="chat-msg-user">
+      <div class="chat-bubble-user">Hey! Excited to get started 🙌</div>
+      <div class="chat-ts right">9:31 AM</div>
+    </div>
+    <div>
+      <div class="chat-msg-nova">Love that energy! 🎉 Your first challenge is to learn one new climate fact. It only takes 5 minutes and earns you 20 points. Want to give it a try?</div>
+      <div class="chat-ts">9:31 AM</div>
+    </div>
+  </div>
+
+  <!-- Suggested prompts -->
+  <div style="padding:0 16px 10px;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;flex-shrink:0">
+    <button class="prompt-pill" onclick="chatSend(&quot;Yes, let's start! 🚀&quot;)">Yes, let's start! 🚀</button>
+    <button class="prompt-pill" onclick="chatSend(&quot;How do points work?&quot;)">How do points work?</button>
+    <button class="prompt-pill" onclick="chatSend(&quot;Tell me about matches&quot;)">Tell me about matches</button>
+  </div>
+
+  <!-- Input bar -->
+  <div class="chat-input-wrap" style="flex-shrink:0">
+    <div class="chat-input-inner">
+      <input type="text" id="chatInput" placeholder="Write a message..." onkeypress="if(event.key==='Enter')chatFromInput()">
+    </div>
+    <button class="send-btn" onclick="chatFromInput()">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#1a0a3e" stroke-width="2.5" stroke-linecap="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+    </button>
+  </div>
+</div>
+
+
+<!-- ══════════════════════════════════════════════════════
+     S9 — SMART MATCHES
+══════════════════════════════════════════════════════ -->
+<div class="screen" id="s9">
+  <div style="padding:28px 20px 0;flex-shrink:0">
+    <h1 style="color:#fff;font-size:26px;font-weight:800;margin-bottom:18px">Smart Matches</h1>
+    <div class="tabs-row">
+      <div class="tab active" id="tabPeers" onclick="switchTab('peers')">PEERS</div>
+      <div class="tab" id="tabChats" onclick="switchTab('chats')">CHATS</div>
+    </div>
+  </div>
+
+  <!-- Peers tab -->
+  <div class="scroll" id="peersTab" style="padding:16px 20px">
+    <div style="margin-bottom:14px">
+      <div class="sec-label">BEST MATCH</div>
+      <div class="peer-row" onclick="go('s-peer-chat')">
+        <div class="peer-avatar" style="background:linear-gradient(135deg,#ff4b6e,#9b59b6)">👨🏽</div>
+        <div style="flex:1">
+          <div class="peer-name">Marcus Wright</div>
+          <div class="peer-role">Climate Advocate · NYC</div>
+          <span class="best-badge">BEST MATCH</span>
+        </div>
+        <div>
+          <div class="peer-pct">94%</div>
+          <div class="peer-pct-label">match</div>
+        </div>
+      </div>
+    </div>
+    <div class="sec-label">SUGGESTED PEERS</div>
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <div class="peer-row">
+        <div class="peer-avatar" style="background:linear-gradient(135deg,#c4ff00,#2a9e6a)">👩🏻</div>
+        <div style="flex:1">
+          <div class="peer-name">Sofia Chen</div>
+          <div class="peer-role">Education Activist · LA</div>
+        </div>
+        <div><div class="peer-pct">88%</div><div class="peer-pct-label">match</div></div>
+      </div>
+      <div class="peer-row">
+        <div class="peer-avatar" style="background:linear-gradient(135deg,#ff9b4e,#ff4b6e)">👨🏿</div>
+        <div style="flex:1">
+          <div class="peer-name">James Okafor</div>
+          <div class="peer-role">Community Organizer · Chicago</div>
+        </div>
+        <div><div class="peer-pct">82%</div><div class="peer-pct-label">match</div></div>
+      </div>
+      <div class="peer-row">
+        <div class="peer-avatar" style="background:linear-gradient(135deg,#6a5acd,#ff4b6e)">👩🏽</div>
+        <div style="flex:1">
+          <div class="peer-name">Maya Patel</div>
+          <div class="peer-role">Environmental Justice · Seattle</div>
+        </div>
+        <div><div class="peer-pct">79%</div><div class="peer-pct-label">match</div></div>
+      </div>
+      <div class="peer-row">
+        <div class="peer-avatar" style="background:linear-gradient(135deg,#4ecdc4,#2a1168)">👨🏻</div>
+        <div style="flex:1">
+          <div class="peer-name">Alex Rodriguez</div>
+          <div class="peer-role">Youth Advocate · Miami</div>
+        </div>
+        <div><div class="peer-pct">75%</div><div class="peer-pct-label">match</div></div>
+      </div>
+      <div class="peer-row">
+        <div class="peer-avatar" style="background:linear-gradient(135deg,#c4ff00,#2a1168)">👩🏿</div>
+        <div style="flex:1">
+          <div class="peer-name">Aisha Johnson</div>
+          <div class="peer-role">Policy Researcher · DC</div>
+        </div>
+        <div><div class="peer-pct">71%</div><div class="peer-pct-label">match</div></div>
+      </div>
+    </div>
+    <div style="height:12px"></div>
+  </div>
+
+  <!-- Chats tab -->
+  <div class="scroll" id="chatsTab" style="padding:16px 20px;display:none">
+    <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;padding:60px 20px;text-align:center;gap:16px">
+      <div style="font-size:56px">💬</div>
+      <div style="color:#fff;font-size:17px;font-weight:700">No chats yet</div>
+      <div style="color:rgba(255,255,255,.5);font-size:14px;line-height:1.6">Connect with a peer match to start your first conversation</div>
+      <button class="btn btn-lime" style="width:auto;padding:14px 28px" onclick="switchTab('peers')">Find Peers →</button>
+    </div>
+  </div>
+
+  <!-- Nav -->
+  <div class="nav-wrap" style="flex-shrink:0">
+    <div class="nav-pill">
+      <div class="nav-icon" onclick="go('s7')"><svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></div>
+      <div class="nav-icon active" onclick="go('s9')"><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
+      <div class="nav-icon" onclick="go('s8')"><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div>
+      <div class="nav-icon" onclick="go('s10')"><svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></div>
+    </div>
+  </div>
+</div>
+
+
+<!-- ══════════════════════════════════════════════════════
+     S-PEER-CHAT — PEER CONVERSATION
+══════════════════════════════════════════════════════ -->
+<div class="screen" id="s-peer-chat">
+  <div style="background:#2a1168;padding:18px 20px 20px;display:flex;align-items:center;gap:12px;flex-shrink:0">
+    <div class="back-btn" onclick="go('s9')">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"><polyline points="15 18 9 12 15 6"/></svg>
+    </div>
+    <div style="width:44px;height:44px;background:linear-gradient(135deg,#ff4b6e,#9b59b6);border-radius:100px;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0">👨🏽</div>
+    <div style="flex:1">
+      <div style="color:#fff;font-size:16px;font-weight:700">Marcus Wright</div>
+      <div style="color:rgba(255,255,255,.5);font-size:12px">Climate Advocate · 94% match</div>
+    </div>
+    <div style="cursor:pointer;color:rgba(255,255,255,.5)">⋮</div>
+  </div>
+
+  <div class="scroll" style="padding:20px;display:flex;flex-direction:column;gap:14px" id="peerChatMsgs">
+    <div style="text-align:center;color:rgba(255,255,255,.35);font-size:12px">Today</div>
+    <div>
+      <div style="background:#2a1168;border-radius:4px 20px 20px 20px;padding:12px 16px;color:#fff;font-size:15px;max-width:78%;line-height:1.5">Hey Ethan! Saw we're a 94% match. Pretty cool 👋</div>
+      <div class="chat-ts">10:14 AM</div>
+    </div>
+    <div class="chat-msg-user">
+      <div class="chat-bubble-user">Marcus! I was just about to reach out. Love your work on climate advocacy</div>
+      <div class="chat-ts right">10:15 AM</div>
+    </div>
+    <div>
+      <div style="background:#2a1168;border-radius:4px 20px 20px 20px;padding:12px 16px;color:#fff;font-size:15px;max-width:78%;line-height:1.5">Thanks! Are you working on any local initiatives? I'm organizing a cleanup in Prospect Park next week 🌿</div>
+      <div class="chat-ts">10:16 AM</div>
+    </div>
+  </div>
+
+  <div class="chat-input-wrap" style="flex-shrink:0">
+    <div class="chat-input-inner">
+      <input type="text" id="peerInput" placeholder="Write a message..." onkeypress="if(event.key==='Enter')peerSend()">
+    </div>
+    <button class="send-btn" onclick="peerSend()">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#1a0a3e" stroke-width="2.5" stroke-linecap="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+    </button>
+  </div>
+</div>
+
+
+<!-- ══════════════════════════════════════════════════════
+     S10 — PROFILE
+══════════════════════════════════════════════════════ -->
+<div class="screen" id="s10">
+  <div class="scroll" style="padding:24px 20px 0">
+
+    <!-- ── Profile Header ── -->
+    <div style="display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px;margin-bottom:20px">
+      <div class="profile-photo">👨🏻</div>
+      <div>
+        <h2 style="color:#fff;font-size:22px;font-weight:800">Ethan Mercer</h2>
+        <div style="color:rgba(255,255,255,.5);font-size:13px;margin-top:2px">Joined April 2025</div>
+      </div>
+      <p style="color:rgba(255,255,255,.65);font-size:14px;line-height:1.55;max-width:280px">Climate advocate & education enthusiast. Building a better tomorrow, one conversation at a time.</p>
+      <div style="display:flex;gap:10px">
+        <button style="background:var(--lime);color:#1a0a3e;font-weight:700;font-size:14px;padding:10px 22px;border-radius:100px;border:none;cursor:pointer" onclick="go('s10-edit')">Edit Profile</button>
+        <button style="background:rgba(255,255,255,.12);color:#fff;font-weight:600;font-size:14px;padding:10px 22px;border-radius:100px;border:none;cursor:pointer">Share Profile</button>
+      </div>
+    </div>
+
+    <!-- ── Level Card ── -->
+    <div class="card-lime" style="margin-bottom:16px">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px">
+        <div style="width:44px;height:44px;background:#2a1168;border-radius:100px;display:flex;align-items:center;justify-content:center;font-size:20px">⚡</div>
+        <div>
+          <div style="font-size:11px;font-weight:700;color:#2a1168;letter-spacing:1px">CURIOUS MIND · LEVEL 1</div>
+          <div style="font-size:18px;font-weight:800;color:#0f0626">20 Total Points</div>
+        </div>
+      </div>
+      <div style="background:rgba(42,17,104,.18);border-radius:100px;height:5px;margin-bottom:8px">
+        <div style="background:#2a1168;width:20%;height:100%;border-radius:100px"></div>
+      </div>
+      <div style="display:flex;gap:8px">
+        <div style="flex:1;background:#2a1168;border-radius:12px;padding:8px;text-align:center">
+          <div style="color:var(--lime);font-size:16px;font-weight:800">3</div>
+          <div style="color:rgba(255,255,255,.6);font-size:10px;font-weight:600">STREAK</div>
+        </div>
+        <div style="flex:1;background:#2a1168;border-radius:12px;padding:8px;text-align:center">
+          <div style="color:var(--lime);font-size:16px;font-weight:800">2</div>
+          <div style="color:rgba(255,255,255,.6);font-size:10px;font-weight:600">CHALLENGES</div>
+        </div>
+        <div style="flex:1;background:#2a1168;border-radius:12px;padding:8px;text-align:center">
+          <div style="color:var(--lime);font-size:16px;font-weight:800">1</div>
+          <div style="color:rgba(255,255,255,.6);font-size:10px;font-weight:600">BADGES</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Identity ── -->
+    <div style="margin-bottom:16px">
+      <div class="sec-label">IDENTITY</div>
+      <div class="identity-grid">
+        <div class="identity-card"><div class="identity-label">CAUSES</div><div class="identity-value">Climate Action, Education Equity</div></div>
+        <div class="identity-card"><div class="identity-label">VALUES</div><div class="identity-value">Justice, Sustainability, Community</div></div>
+        <div class="identity-card"><div class="identity-label">STRENGTHS</div><div class="identity-value">Research, Communication</div></div>
+        <div class="identity-card"><div class="identity-label">PASSIONS</div><div class="identity-value">Urban farming, Local politics</div></div>
+        <div class="identity-card"><div class="identity-label">CURIOSITIES</div><div class="identity-value">Policy design, Civic tech</div></div>
+        <div class="identity-card"><div class="identity-label">INSPIRATIONS</div><div class="identity-value">AOC, Wangari Maathai</div></div>
+      </div>
+    </div>
+
+    <!-- ── Goals ── -->
+    <div style="margin-bottom:16px">
+      <div class="sec-label">GOALS</div>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <div class="card-white" style="font-size:14px;font-weight:600;color:#1a0a3e;display:flex;align-items:center;gap:10px">
+          <span style="font-size:20px">🌱</span>Attend one local council meeting this month
+        </div>
+        <div class="card-white" style="font-size:14px;font-weight:600;color:#1a0a3e;display:flex;align-items:center;gap:10px">
+          <span style="font-size:20px">📣</span>Share 5 civic facts with friends
+        </div>
+        <div class="card-white" style="font-size:14px;font-weight:600;color:#1a0a3e;display:flex;align-items:center;gap:10px">
+          <span style="font-size:20px">🤝</span>Connect with 3 local advocates
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Skills ── -->
+    <div style="margin-bottom:16px">
+      <div class="sec-label">SKILLS</div>
+      <div class="card-white" style="padding:20px">
+        <!-- Radar chart — center (120,108), outer radius 72px -->
+        <svg viewBox="0 0 240 216" width="100%" height="216">
+          <defs>
+            <style>
+              .rl2{fill:none;stroke:#ede8ff;stroke-width:1.2}
+              .ra2{fill:rgba(196,255,0,.18);stroke:#c4ff00;stroke-width:2.2;stroke-linejoin:round}
+              .rlbl{font-size:9.5px;font-weight:700;fill:#888;letter-spacing:.06em}
+            </style>
+          </defs>
+          <!-- Axis lines -->
+          <line x1="120" y1="108" x2="120" y2="36"  stroke="#ede8ff" stroke-width="1"/>
+          <line x1="120" y1="108" x2="182" y2="72"  stroke="#ede8ff" stroke-width="1"/>
+          <line x1="120" y1="108" x2="182" y2="144" stroke="#ede8ff" stroke-width="1"/>
+          <line x1="120" y1="108" x2="120" y2="180" stroke="#ede8ff" stroke-width="1"/>
+          <line x1="120" y1="108" x2="58"  y2="144" stroke="#ede8ff" stroke-width="1"/>
+          <line x1="120" y1="108" x2="58"  y2="72"  stroke="#ede8ff" stroke-width="1"/>
+          <!-- Grid rings (r=72, 48, 24) -->
+          <polygon class="rl2" points="120,36  182,72  182,144  120,180  58,144  58,72"/>
+          <polygon class="rl2" points="120,60  160,84  160,132  120,156  80,132  80,84"/>
+          <polygon class="rl2" points="120,84  138,96  138,120  120,132  102,120  102,96"/>
+          <!-- Data shape -->
+          <polygon class="ra2" points="120,44  174,78  168,140  120,170  64,138  68,76"/>
+          <!-- Vertex dots -->
+          <circle cx="120" cy="44"  r="4.5" fill="#c4ff00" stroke="#fff" stroke-width="1.5"/>
+          <circle cx="174" cy="78"  r="4.5" fill="#c4ff00" stroke="#fff" stroke-width="1.5"/>
+          <circle cx="168" cy="140" r="4.5" fill="#c4ff00" stroke="#fff" stroke-width="1.5"/>
+          <circle cx="120" cy="170" r="4.5" fill="#c4ff00" stroke="#fff" stroke-width="1.5"/>
+          <circle cx="64"  cy="138" r="4.5" fill="#c4ff00" stroke="#fff" stroke-width="1.5"/>
+          <circle cx="68"  cy="76"  r="4.5" fill="#c4ff00" stroke="#fff" stroke-width="1.5"/>
+          <!-- Labels -->
+          <text x="120" y="26"  text-anchor="middle" class="rlbl">RESEARCH</text>
+          <text x="202" y="76"  text-anchor="middle" class="rlbl">COMMS</text>
+          <text x="204" y="148" text-anchor="middle" class="rlbl">EMPATHY</text>
+          <text x="120" y="196" text-anchor="middle" class="rlbl">STRATEGY</text>
+          <text x="36"  y="148" text-anchor="middle" class="rlbl">NETWORK</text>
+          <text x="34"  y="76"  text-anchor="middle" class="rlbl">ADVOCACY</text>
+        </svg>
+        <!-- Dot rating list -->
+        <div style="display:flex;flex-direction:column;gap:8px;margin-top:4px;border-top:1px solid #f0ecff;padding-top:14px">
+          <div style="display:flex;align-items:center;justify-content:space-between">
+            <span style="font-size:12px;font-weight:600;color:#555">Research</span>
+            <div style="display:flex;gap:4px">
+              <div style="width:10px;height:10px;border-radius:100px;background:#c4ff00"></div>
+              <div style="width:10px;height:10px;border-radius:100px;background:#c4ff00"></div>
+              <div style="width:10px;height:10px;border-radius:100px;background:#c4ff00"></div>
+              <div style="width:10px;height:10px;border-radius:100px;background:#c4ff00"></div>
+              <div style="width:10px;height:10px;border-radius:100px;background:#ede8ff"></div>
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between">
+            <span style="font-size:12px;font-weight:600;color:#555">Communication</span>
+            <div style="display:flex;gap:4px">
+              <div style="width:10px;height:10px;border-radius:100px;background:#c4ff00"></div>
+              <div style="width:10px;height:10px;border-radius:100px;background:#c4ff00"></div>
+              <div style="width:10px;height:10px;border-radius:100px;background:#c4ff00"></div>
+              <div style="width:10px;height:10px;border-radius:100px;background:#ede8ff"></div>
+              <div style="width:10px;height:10px;border-radius:100px;background:#ede8ff"></div>
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between">
+            <span style="font-size:12px;font-weight:600;color:#555">Empathy</span>
+            <div style="display:flex;gap:4px">
+              <div style="width:10px;height:10px;border-radius:100px;background:#c4ff00"></div>
+              <div style="width:10px;height:10px;border-radius:100px;background:#c4ff00"></div>
+              <div style="width:10px;height:10px;border-radius:100px;background:#c4ff00"></div>
+              <div style="width:10px;height:10px;border-radius:100px;background:#c4ff00"></div>
+              <div style="width:10px;height:10px;border-radius:100px;background:#ede8ff"></div>
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between">
+            <span style="font-size:12px;font-weight:600;color:#555">Advocacy</span>
+            <div style="display:flex;gap:4px">
+              <div style="width:10px;height:10px;border-radius:100px;background:#c4ff00"></div>
+              <div style="width:10px;height:10px;border-radius:100px;background:#c4ff00"></div>
+              <div style="width:10px;height:10px;border-radius:100px;background:#ede8ff"></div>
+              <div style="width:10px;height:10px;border-radius:100px;background:#ede8ff"></div>
+              <div style="width:10px;height:10px;border-radius:100px;background:#ede8ff"></div>
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between">
+            <span style="font-size:12px;font-weight:600;color:#555">Strategy</span>
+            <div style="display:flex;gap:4px">
+              <div style="width:10px;height:10px;border-radius:100px;background:#c4ff00"></div>
+              <div style="width:10px;height:10px;border-radius:100px;background:#c4ff00"></div>
+              <div style="width:10px;height:10px;border-radius:100px;background:#c4ff00"></div>
+              <div style="width:10px;height:10px;border-radius:100px;background:#ede8ff"></div>
+              <div style="width:10px;height:10px;border-radius:100px;background:#ede8ff"></div>
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between">
+            <span style="font-size:12px;font-weight:600;color:#555">Network</span>
+            <div style="display:flex;gap:4px">
+              <div style="width:10px;height:10px;border-radius:100px;background:#c4ff00"></div>
+              <div style="width:10px;height:10px;border-radius:100px;background:#c4ff00"></div>
+              <div style="width:10px;height:10px;border-radius:100px;background:#ede8ff"></div>
+              <div style="width:10px;height:10px;border-radius:100px;background:#ede8ff"></div>
+              <div style="width:10px;height:10px;border-radius:100px;background:#ede8ff"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Badges ── -->
+    <div style="margin-bottom:20px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <div class="sec-label" style="margin-bottom:0">BADGES</div>
+        <div style="color:var(--lime);font-size:13px;font-weight:600;cursor:pointer" onclick="go('s10-badges')">ALL BADGES</div>
+      </div>
+      <div class="badge-grid">
+        <div class="badge-item" style="background:var(--coral)">
+          <div class="bi-icon">🌟</div>
+          <div class="bi-name" style="color:#fff">First Step</div>
+        </div>
+        <div class="badge-item" style="background:rgba(255,255,255,.08);border:1.5px dashed rgba(255,255,255,.2)">
+          <div class="bi-icon" style="opacity:.3">🔥</div>
+          <div class="bi-name" style="color:rgba(255,255,255,.3)">3-Day Streak</div>
+        </div>
+        <div class="badge-item" style="background:rgba(255,255,255,.08);border:1.5px dashed rgba(255,255,255,.2)">
+          <div class="bi-icon" style="opacity:.3">🤝</div>
+          <div class="bi-name" style="color:rgba(255,255,255,.3)">Connector</div>
+        </div>
+      </div>
+    </div>
+    <div style="height:12px"></div>
+  </div>
+
+  <!-- Nav -->
+  <div class="nav-wrap" style="flex-shrink:0">
+    <div class="nav-pill">
+      <div class="nav-icon" onclick="go('s7')"><svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></div>
+      <div class="nav-icon" onclick="go('s9')"><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
+      <div class="nav-icon" onclick="go('s8')"><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div>
+      <div class="nav-icon active" onclick="go('s10')"><svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></div>
+    </div>
+  </div>
+</div>
+
+
+<!-- ══════════════════════════════════════════════════════
+     S10-EDIT — EDIT PROFILE
+══════════════════════════════════════════════════════ -->
+<div class="screen" id="s10-edit">
+  <div style="padding:24px 20px 20px;display:flex;align-items:center;gap:12px;flex-shrink:0">
+    <div class="back-btn" onclick="go('s10')">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"><polyline points="15 18 9 12 15 6"/></svg>
+    </div>
+    <h2 style="color:#fff;font-size:18px;font-weight:800">Edit Profile</h2>
+  </div>
+  <div class="scroll" style="padding:0 20px">
+    <!-- Photo -->
+    <div style="display:flex;flex-direction:column;align-items:center;gap:10px;margin-bottom:24px">
+      <div class="profile-photo">👨🏻</div>
+      <button style="background:rgba(255,255,255,.12);color:#fff;font-size:14px;font-weight:600;padding:8px 20px;border-radius:100px;border:none;cursor:pointer">Change Photo</button>
+    </div>
+    <!-- Fields -->
+    <div style="display:flex;flex-direction:column;gap:14px;margin-bottom:24px">
+      <div>
+        <div style="color:rgba(255,255,255,.5);font-size:12px;font-weight:600;letter-spacing:.08em;margin-bottom:6px">NAME</div>
+        <input value="Ethan Mercer" style="width:100%;background:rgba(255,255,255,.1);border:1.5px solid rgba(255,255,255,.15);border-radius:14px;padding:14px 16px;color:#fff;font-size:15px;outline:none;font-family:inherit">
+      </div>
+      <div>
+        <div style="color:rgba(255,255,255,.5);font-size:12px;font-weight:600;letter-spacing:.08em;margin-bottom:6px">LOCATION</div>
+        <input placeholder="Add your city..." style="width:100%;background:rgba(255,255,255,.1);border:1.5px solid rgba(255,255,255,.15);border-radius:14px;padding:14px 16px;color:#fff;font-size:15px;outline:none;font-family:inherit">
+        <style>input::placeholder{color:rgba(255,255,255,.35)}</style>
+      </div>
+      <div>
+        <div style="color:rgba(255,255,255,.5);font-size:12px;font-weight:600;letter-spacing:.08em;margin-bottom:6px">BIO</div>
+        <textarea style="width:100%;background:rgba(255,255,255,.1);border:1.5px solid rgba(255,255,255,.15);border-radius:14px;padding:14px 16px;color:#fff;font-size:15px;outline:none;font-family:inherit;resize:none;min-height:100px;line-height:1.5">Climate advocate &amp; education enthusiast. Building a better tomorrow, one conversation at a time.</textarea>
+      </div>
+    </div>
+  </div>
+  <div style="padding:12px 20px 40px;display:flex;flex-direction:column;gap:10px;flex-shrink:0">
+    <button class="btn btn-lime" onclick="go('s10')">Save Changes</button>
+    <button class="btn-ghost" onclick="go('s10')">Cancel</button>
+  </div>
+</div>
+
+
+<!-- ══════════════════════════════════════════════════════
+     S10-BADGES — ALL BADGES
+══════════════════════════════════════════════════════ -->
+<div class="screen" id="s10-badges">
+  <div style="padding:24px 20px 20px;display:flex;align-items:center;gap:12px;flex-shrink:0">
+    <div class="back-btn" onclick="go('s10')">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"><polyline points="15 18 9 12 15 6"/></svg>
+    </div>
+    <h2 style="color:#fff;font-size:18px;font-weight:800">All Badges</h2>
+  </div>
+  <div class="scroll" style="padding:0 20px">
+    <div class="badge-grid" style="margin-bottom:24px">
+      <!-- Earned -->
+      <div class="badge-item" style="background:var(--coral)"><div class="bi-icon">🌟</div><div class="bi-name" style="color:#fff">First Step</div></div>
+      <!-- Locked -->
+      <div class="badge-item" style="background:rgba(255,255,255,.07);border:1.5px dashed rgba(255,255,255,.15)"><div class="bi-icon" style="opacity:.25">🔥</div><div class="bi-name" style="color:rgba(255,255,255,.3)">3-Day Streak</div></div>
+      <div class="badge-item" style="background:rgba(255,255,255,.07);border:1.5px dashed rgba(255,255,255,.15)"><div class="bi-icon" style="opacity:.25">🤝</div><div class="bi-name" style="color:rgba(255,255,255,.3)">Connector</div></div>
+      <div class="badge-item" style="background:rgba(255,255,255,.07);border:1.5px dashed rgba(255,255,255,.15)"><div class="bi-icon" style="opacity:.25">🏆</div><div class="bi-name" style="color:rgba(255,255,255,.3)">Champion</div></div>
+      <div class="badge-item" style="background:rgba(255,255,255,.07);border:1.5px dashed rgba(255,255,255,.15)"><div class="bi-icon" style="opacity:.25">💡</div><div class="bi-name" style="color:rgba(255,255,255,.3)">Curious Mind</div></div>
+      <div class="badge-item" style="background:rgba(255,255,255,.07);border:1.5px dashed rgba(255,255,255,.15)"><div class="bi-icon" style="opacity:.25">🌍</div><div class="bi-name" style="color:rgba(255,255,255,.3)">Earth Keeper</div></div>
+      <div class="badge-item" style="background:rgba(255,255,255,.07);border:1.5px dashed rgba(255,255,255,.15)"><div class="bi-icon" style="opacity:.25">📣</div><div class="bi-name" style="color:rgba(255,255,255,.3)">Amplifier</div></div>
+      <div class="badge-item" style="background:rgba(255,255,255,.07);border:1.5px dashed rgba(255,255,255,.15)"><div class="bi-icon" style="opacity:.25">🗳️</div><div class="bi-name" style="color:rgba(255,255,255,.3)">Voter</div></div>
+      <div class="badge-item" style="background:rgba(255,255,255,.07);border:1.5px dashed rgba(255,255,255,.15)"><div class="bi-icon" style="opacity:.25">⭐</div><div class="bi-name" style="color:rgba(255,255,255,.3)">All Star</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════
+     S-SUCCESS — CHALLENGE COMPLETE
+══════════════════════════════════════════════════════ -->
+<div class="screen" id="s-success" style="background:#3d1b8e">
+  <!-- Celebration header -->
+  <div style="background:var(--coral);position:relative;height:240px;flex-shrink:0;overflow:hidden;display:flex;align-items:center;justify-content:center">
+    <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:80px;opacity:.15">⚡</div>
+    <div style="text-align:center;position:relative">
+      <div style="font-size:64px;margin-bottom:6px" id="successEmoji">🎉</div>
+      <div style="color:#fff;font-size:28px;font-weight:900;letter-spacing:-.5px">Challenge Complete!</div>
+    </div>
+    <svg style="position:absolute;bottom:-1px;width:100%" viewBox="0 0 393 60" preserveAspectRatio="none">
+      <path d="M0,0 Q100,60 196,30 Q300,0 393,50 L393,60 L0,60 Z" fill="#3d1b8e"/>
+    </svg>
+  </div>
+
+  <div style="flex:1;display:flex;flex-direction:column;align-items:center;padding:28px 28px 0;gap:18px">
+    <!-- Points earned -->
+    <div style="background:var(--lime);border-radius:24px;padding:20px 36px;text-align:center;width:100%">
+      <div style="font-size:13px;font-weight:700;color:#2a1168;letter-spacing:1px;margin-bottom:4px">YOU EARNED</div>
+      <div style="font-size:48px;font-weight:900;color:#0f0626;line-height:1" id="successPts">+25</div>
+      <div style="font-size:16px;font-weight:700;color:#2a1168;margin-top:4px">POINTS</div>
+    </div>
+
+    <!-- Progress to next level -->
+    <div class="card-white" style="width:100%">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <div style="font-size:12px;font-weight:700;letter-spacing:.08em;color:#aaa">LEVEL PROGRESS</div>
+        <div style="font-size:12px;font-weight:700;color:#3d1b8e" id="successLevelLbl">45 / 100 pts</div>
+      </div>
+      <div style="background:#f0ecff;border-radius:100px;height:10px;margin-bottom:8px">
+        <div id="successProgressBar" style="background:var(--lime);width:45%;height:100%;border-radius:100px;transition:width .6s ease"></div>
+      </div>
+      <div style="display:flex;justify-content:space-between">
+        <div style="font-size:12px;color:#888">Curious Mind · Level 1</div>
+        <div style="font-size:12px;color:#3d1b8e;font-weight:700">Level 2 →</div>
+      </div>
+    </div>
+
+    <!-- Challenge label -->
+    <div style="text-align:center">
+      <div style="color:rgba(255,255,255,.55);font-size:14px" id="successLabel">Write challenge completed</div>
+      <div style="color:rgba(255,255,255,.35);font-size:13px;margin-top:4px">Keep your streak going! 🔥</div>
+    </div>
+  </div>
+
+  <div style="padding:20px 28px 44px;display:flex;flex-direction:column;gap:10px;flex-shrink:0">
+    <button class="btn btn-lime" onclick="go('s-all-challenges')">Next Challenge ⚡</button>
+    <button class="btn-ghost" onclick="go('s7')">Back to Home</button>
+  </div>
+</div>
+
+
+<!-- ══════════════════════════════════════════════════════
+     S-LEVELUP — LEVEL UP CELEBRATION
+══════════════════════════════════════════════════════ -->
+<div class="screen" id="s-levelup" style="background:#3d1b8e;overflow:hidden">
+  <div style="background:var(--lime);position:relative;height:260px;flex-shrink:0;overflow:hidden">
+    <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:120px;opacity:.12">⭐</div>
+    <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px">
+      <div style="font-size:56px">🏆</div>
+      <div style="font-size:30px;font-weight:900;color:#0f0626">LEVEL UP!</div>
+      <div style="background:#2a1168;color:var(--lime);font-size:13px;font-weight:700;padding:6px 18px;border-radius:100px;letter-spacing:1px">RISING VOICE · LEVEL 2</div>
+    </div>
+    <svg style="position:absolute;bottom:-1px;width:100%" viewBox="0 0 393 60" preserveAspectRatio="none">
+      <path d="M0,40 Q100,0 196,40 Q300,80 393,20 L393,60 L0,60 Z" fill="#3d1b8e"/>
+    </svg>
+  </div>
+
+  <div style="flex:1;display:flex;flex-direction:column;align-items:center;padding:32px 28px 0;gap:18px;text-align:center">
+    <div>
+      <h2 style="color:#fff;font-size:24px;font-weight:800;margin-bottom:10px">You've reached Level 2!</h2>
+      <p style="color:rgba(255,255,255,.65);font-size:15px;line-height:1.65">You've completed 100 points worth of civic action. New challenges, badges, and matches are now unlocked.</p>
+    </div>
+    <!-- Unlocks -->
+    <div class="card-white" style="width:100%">
+      <div style="font-size:11px;font-weight:700;letter-spacing:.1em;color:#aaa;margin-bottom:12px">🔓 NEWLY UNLOCKED</div>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <div style="display:flex;align-items:center;gap:10px;font-size:14px;color:#1a0a3e"><span style="font-size:20px">⚡</span><span><strong>Tier 2 Challenges</strong> — deeper civic actions</span></div>
+        <div style="display:flex;align-items:center;gap:10px;font-size:14px;color:#1a0a3e"><span style="font-size:20px">🤝</span><span><strong>Expanded Matches</strong> — 10 new peer suggestions</span></div>
+        <div style="display:flex;align-items:center;gap:10px;font-size:14px;color:#1a0a3e"><span style="font-size:20px">🔥</span><span><strong>3-Day Streak Badge</strong> — keep it going!</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div style="padding:20px 28px 48px;display:flex;flex-direction:column;gap:10px;flex-shrink:0">
+    <button class="btn btn-lime" onclick="go('s7')">Let's Go! 🚀</button>
+  </div>
+</div>
+
+
+<!-- ══════════════════════════════════════════════════════
+     S-ALL-CHALLENGES — ALL CHALLENGES
+══════════════════════════════════════════════════════ -->
+<div class="screen" id="s-all-challenges">
+  <div style="background:#2a1168;padding:20px 20px 18px;display:flex;align-items:center;gap:12px;flex-shrink:0">
+    <div class="back-btn" onclick="go('s7')">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"><polyline points="15 18 9 12 15 6"/></svg>
+    </div>
+    <h2 style="color:#fff;font-size:17px;font-weight:800;flex:1">All Challenges</h2>
+  </div>
+  <div class="scroll" style="padding:16px 18px">
+
+    <div style="font-size:11px;font-weight:700;letter-spacing:.12em;color:rgba(255,255,255,.4);margin-bottom:10px">TODAY</div>
+    <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:20px">
+      <div class="chal-row" onclick="go('s-chal-write')">
+        <div class="cr-icon">✏️</div>
+        <div class="cr-info">
+          <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px"><span class="ch-type-write">WRITE</span><span class="ch-tag">REFLECT</span></div>
+          <div class="cr-title">Share your perspective</div>
+          <div class="cr-sub">Open-ended reflection · Tier 1</div>
+        </div>
+        <span class="pts">⚡ 25</span>
+      </div>
+      <div class="chal-row" onclick="go('s-chal-quiz')">
+        <div class="cr-icon">🧠</div>
+        <div class="cr-info">
+          <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px"><span class="ch-type-quiz">QUIZ</span><span class="ch-tag">LEARN</span></div>
+          <div class="cr-title">Civic knowledge check</div>
+          <div class="cr-sub">Multiple-choice fact check · Tier 1</div>
+        </div>
+        <span class="pts">⚡ 20</span>
+      </div>
+      <div class="chal-row" onclick="go('s-chal-poll')">
+        <div class="cr-icon">📊</div>
+        <div class="cr-info">
+          <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px"><span class="ch-type-poll">POLL</span><span class="ch-tag">VOTE</span></div>
+          <div class="cr-title">Biggest barrier to civic engagement?</div>
+          <div class="cr-sub">Community vote + live results</div>
+        </div>
+        <span class="pts">⚡ 15</span>
+      </div>
+    </div>
+
+    <div style="font-size:11px;font-weight:700;letter-spacing:.12em;color:rgba(255,255,255,.4);margin-bottom:10px">COMING SOON</div>
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <div class="chal-row" style="opacity:.45;pointer-events:none">
+        <div class="cr-icon">🗳️</div>
+        <div class="cr-info">
+          <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px"><span class="ch-type-quiz">QUIZ</span><span class="ch-tag">VOTING</span></div>
+          <div class="cr-title">Know your voting rights</div>
+          <div class="cr-sub">Unlocks tomorrow · Tier 1</div>
+        </div>
+        <span class="pts">⚡ 20</span>
+      </div>
+      <div class="chal-row" style="opacity:.45;pointer-events:none">
+        <div class="cr-icon">🌱</div>
+        <div class="cr-info">
+          <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px"><span class="ch-type-write">WRITE</span><span class="ch-tag">CLIMATE</span></div>
+          <div class="cr-title">Local environmental action</div>
+          <div class="cr-sub">Unlocks in 2 days · Tier 2</div>
+        </div>
+        <span class="pts">⚡ 30</span>
+      </div>
+      <div class="chal-row" style="opacity:.45;pointer-events:none">
+        <div class="cr-icon">🏘️</div>
+        <div class="cr-info">
+          <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px"><span class="ch-type-poll">POLL</span><span class="ch-tag">HOUSING</span></div>
+          <div class="cr-title">Housing crisis: who's responsible?</div>
+          <div class="cr-sub">Unlocks in 3 days · Tier 2</div>
+        </div>
+        <span class="pts">⚡ 15</span>
+      </div>
+    </div>
+    <div style="height:16px"></div>
+  </div>
+</div>
+
+
+<!-- ══════════════════════════════════════════════════════
+     S-VERIFY — IDENTITY VERIFICATION
+══════════════════════════════════════════════════════ -->
+<div class="screen" id="s-verify">
+  <div style="background:#2a1168;padding:20px 20px 18px;display:flex;align-items:center;gap:12px;flex-shrink:0">
+    <div class="back-btn" onclick="go('s7')">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"><polyline points="15 18 9 12 15 6"/></svg>
+    </div>
+    <h2 style="color:#fff;font-size:17px;font-weight:800;flex:1">Verify Your Identity</h2>
+  </div>
+  <div class="scroll" style="padding:16px 18px">
+    <!-- Why card -->
+    <div class="card-white" style="margin-bottom:14px">
+      <div style="font-size:32px;margin-bottom:12px">🔒</div>
+      <div style="font-size:17px;font-weight:800;color:#0f0626;margin-bottom:8px">Why verify?</div>
+      <div style="font-size:14px;color:#555;line-height:1.6">CivicLingo connects real people around civic issues. Verification keeps the community trusted, safe, and meaningful.</div>
+    </div>
+    <!-- Steps -->
+    <div class="card-white" style="margin-bottom:14px">
+      <div style="font-size:12px;font-weight:700;letter-spacing:.1em;color:#aaa;margin-bottom:14px">HOW IT WORKS</div>
+      <div style="display:flex;flex-direction:column;gap:14px">
+        <div style="display:flex;gap:12px;align-items:flex-start">
+          <div style="width:28px;height:28px;background:var(--lime);border-radius:100px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;color:#1a0a3e;flex-shrink:0">1</div>
+          <div style="font-size:14px;color:#333;line-height:1.5;padding-top:4px">Take a quick selfie with your camera</div>
+        </div>
+        <div style="display:flex;gap:12px;align-items:flex-start">
+          <div style="width:28px;height:28px;background:var(--lime);border-radius:100px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;color:#1a0a3e;flex-shrink:0">2</div>
+          <div style="font-size:14px;color:#333;line-height:1.5;padding-top:4px">Upload a valid photo ID (driver's license or passport)</div>
+        </div>
+        <div style="display:flex;gap:12px;align-items:flex-start">
+          <div style="width:28px;height:28px;background:var(--lime);border-radius:100px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;color:#1a0a3e;flex-shrink:0">3</div>
+          <div style="font-size:14px;color:#333;line-height:1.5;padding-top:4px">We verify in under 2 minutes — your data stays private</div>
+        </div>
+      </div>
+    </div>
+    <!-- Privacy note -->
+    <div style="background:rgba(196,255,0,.1);border-radius:16px;padding:14px;margin-bottom:20px;border:1px solid rgba(196,255,0,.25)">
+      <div style="font-size:11px;font-weight:700;color:#5a7a00;letter-spacing:.08em;margin-bottom:6px">🛡️ YOUR PRIVACY IS PROTECTED</div>
+      <div style="font-size:13px;color:#4a6000;line-height:1.5">Your ID is used only for verification and never stored or shared. We use end-to-end encryption on all submissions.</div>
+    </div>
+  </div>
+  <div style="padding:12px 18px 32px;flex-shrink:0;display:flex;flex-direction:column;gap:10px">
+    <button class="btn btn-lime" onclick="go('s7')">Start Verification →</button>
+    <button class="btn-ghost" onclick="go('s7')">Maybe later</button>
+  </div>
+</div>
+
+
+</div><!-- /phone -->
+
+<script>
+/* ─── NAVIGATION ───────────────────────────────────── */
+function go(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  const el = document.getElementById(id);
+  if (el) { el.classList.add('active'); el.scrollTop = 0; }
+}
+
+/* ─── TOPICS ───────────────────────────────────────── */
+const TOPICS = [
+  {e:'🌍',l:'Climate & Environment'},{e:'📚',l:'Education'},
+  {e:'⚖️',l:'Social Justice'},{e:'🏘️',l:'Housing'},
+  {e:'🏥',l:'Healthcare'},{e:'💼',l:'Economy & Jobs'},
+  {e:'🗳️',l:'Voting Rights'},{e:'🌈',l:'LGBTQ+ Rights'},
+  {e:'👮',l:'Criminal Justice'},{e:'🌾',l:'Food Security'},
+  {e:'🚌',l:'Transportation'},{e:'🤝',l:'Community'},
+  {e:'📡',l:'Tech & Privacy'}
+];
+const topicGrid = document.getElementById('topicGrid');
+const topicsNext = document.getElementById('topicsNext');
+let selectedTopics = new Set();
+
+TOPICS.forEach((t, i) => {
+  const div = document.createElement('div');
+  div.className = 'topic-card';
+  div.innerHTML = `<div class="tc-emoji">${t.e}</div><div class="tc-label">${t.l}</div>`;
+  div.onclick = () => {
+    if (div.classList.contains('sel')) {
+      div.classList.remove('sel');
+      selectedTopics.delete(i);
+    } else if (selectedTopics.size < 5) {
+      div.classList.add('sel');
+      selectedTopics.add(i);
+    }
+    const ok = selectedTopics.size >= 3;
+    topicsNext.classList.toggle('btn-disabled', !ok);
+    topicsNext.style.pointerEvents = ok ? 'auto' : 'none';
+  };
+  topicGrid.appendChild(div);
+});
+
+/* ─── COACHING STYLES ──────────────────────────────── */
+const COACHING = [
+  {icon:'🌟', name:'Encouraging', desc:'Positive reinforcement, celebrate wins, build confidence through support and motivation.'},
+  {icon:'🎯', name:'Direct', desc:'Clear, concise feedback with specific action items. No fluff, just results.'},
+  {icon:'🧠', name:'Strategic', desc:'Big-picture thinking, long-term planning, connecting your goals to broader impact.'},
+  {icon:'💬', name:'Conversational', desc:'Open dialogue, questions to explore ideas, comfortable and collaborative.'}
+];
+const coachGrid = document.getElementById('coachingGrid');
+const coachNext = document.getElementById('coachingNext');
+let selectedCoach = null;
+
+COACHING.forEach((c, i) => {
+  const div = document.createElement('div');
+  div.className = 'coach-card';
+  div.innerHTML = `<div class="cc-check"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg></div><div style="font-size:24px;margin-bottom:10px">${c.icon}</div><div class="cc-title">${c.name}</div><div class="cc-desc">${c.desc}</div>`;
+  div.onclick = () => {
+    document.querySelectorAll('.coach-card').forEach(x => x.classList.remove('sel'));
+    div.classList.add('sel');
+    selectedCoach = i;
+    coachNext.classList.remove('btn-disabled');
+    coachNext.style.pointerEvents = 'auto';
+  };
+  coachGrid.appendChild(div);
+});
+
+/* ─── NOVA CHAT ────────────────────────────────────── */
+const novaReplies = {
+  "Yes, let's start! 🚀": "Awesome! Head to the Home tab and tap the 'Learn one fact about climate' challenge. You'll earn 20 points! ⚡",
+  "How do points work?": "Points unlock new levels and badges! Earn them by completing challenges, streaks, and connecting with peers. Level 2 unlocks at 100 pts 🎯",
+  "Tell me about matches": "Smart Matches connects you with people who share your values. Marcus Wright is your best match at 94% — check the Matches tab! 🤝",
+};
+
+function chatSend(text) {
+  addUserMsg('chatMsgs', text);
+  setTimeout(() => {
+    const reply = novaReplies[text] || "Great question! Keep exploring the app and I'll guide you every step of the way 🌟";
+    addNovaMsg('chatMsgs', reply);
+  }, 800);
+}
+function chatFromInput() {
+  const inp = document.getElementById('chatInput');
+  const text = inp.value.trim();
+  if (!text) return;
+  inp.value = '';
+  addUserMsg('chatMsgs', text);
+  setTimeout(() => addNovaMsg('chatMsgs', "Thanks for sharing! I'm here to help you grow. Keep engaging with challenges to level up 🚀"), 900);
+}
+
+function addUserMsg(containerId, text) {
+  const c = document.getElementById(containerId);
+  const now = new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+  const el = document.createElement('div');
+  el.className = 'chat-msg-user';
+  el.innerHTML = `<div class="chat-bubble-user">${text}</div><div class="chat-ts right">${now}</div>`;
+  c.appendChild(el);
+  c.scrollTop = c.scrollHeight;
+}
+function addNovaMsg(containerId, text) {
+  const c = document.getElementById(containerId);
+  const now = new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+  const el = document.createElement('div');
+  el.innerHTML = `<div class="chat-msg-nova">${text}</div><div class="chat-ts">${now}</div>`;
+  c.appendChild(el);
+  c.scrollTop = c.scrollHeight;
+}
+
+/* ─── PEER CHAT ────────────────────────────────────── */
+function peerSend() {
+  const inp = document.getElementById('peerInput');
+  const text = inp.value.trim();
+  if (!text) return;
+  inp.value = '';
+  addUserMsg('peerChatMsgs', text);
+  setTimeout(() => addPeerMsg("Sounds great! Let's definitely stay in touch and collaborate 🌿"), 900);
+}
+function addPeerMsg(text) {
+  const c = document.getElementById('peerChatMsgs');
+  const now = new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+  const el = document.createElement('div');
+  el.innerHTML = `<div style="background:#2a1168;border-radius:4px 20px 20px 20px;padding:12px 16px;color:#fff;font-size:15px;max-width:78%;line-height:1.5">${text}</div><div class="chat-ts">${now}</div>`;
+  c.appendChild(el);
+  c.scrollTop = c.scrollHeight;
+}
+
+/* ─── SMART MATCHES TABS ───────────────────────────── */
+function switchTab(tab) {
+  document.getElementById('tabPeers').className = 'tab' + (tab==='peers'?' active':'');
+  document.getElementById('tabChats').className = 'tab' + (tab==='chats'?' active':'');
+  document.getElementById('peersTab').style.display = tab==='peers' ? 'block' : 'none';
+  document.getElementById('chatsTab').style.display = tab==='chats' ? 'flex' : 'none';
+}
+
+/* ─── POINTS TRACKER ──────────────────────────────── */
+let totalPts = 20; // starting pts (Ethan already has 20)
+
+function showSuccess(pts, label, emoji) {
+  totalPts += pts;
+  const pct = Math.min(totalPts, 100);
+
+  document.getElementById('successPts').textContent   = '+' + pts;
+  document.getElementById('successLabel').textContent = label + ' challenge completed';
+  document.getElementById('successEmoji').textContent  = emoji || '🎉';
+  document.getElementById('successLevelLbl').textContent = pct + ' / 100 pts';
+  document.getElementById('successProgressBar').style.width = pct + '%';
+
+  if (totalPts >= 100) {
+    // slight delay so user sees success screen flash first
+    go('s-success');
+    setTimeout(() => go('s-levelup'), 1800);
+  } else {
+    go('s-success');
+  }
+}
+
+/* ─── WRITE CHALLENGE ──────────────────────────────── */
+(function(){
+  const ta = document.getElementById('writeResponse');
+  const counter = document.getElementById('writeCount');
+  if (ta && counter) {
+    ta.addEventListener('input', () => {
+      const len = ta.value.length;
+      counter.textContent = len + ' / 300';
+      if (len > 270) counter.style.color = '#ff4b6e';
+      else counter.style.color = '#bbb';
+    });
+  }
+})();
+
+/* ─── QUIZ CHALLENGE ───────────────────────────────── */
+function selectQuiz(el, letter) {
+  document.querySelectorAll('#s-chal-quiz .quiz-opt').forEach(o => o.classList.remove('sel'));
+  el.classList.add('sel');
+  el._letter = letter;
+}
+function checkQuiz() {
+  const sel = document.querySelector('#s-chal-quiz .quiz-opt.sel');
+  const result = document.getElementById('quizResult');
+  const btn = document.getElementById('quizBtn');
+  if (!sel) return;
+  result.style.display = 'block';
+  // Correct answer is B (47%)
+  const correct = sel.querySelector('.quiz-letter').textContent.trim() === 'B';
+  result.innerHTML = correct
+    ? '<span style="font-size:18px">✅</span> <strong style="color:#1a7a1a">Correct!</strong> About 47% of young voters turned out in the 2020 election — a record high for Gen Z. <strong>+20 pts earned!</strong>'
+    : '<span style="font-size:18px">❌</span> <strong style="color:#c02448">Not quite.</strong> The correct answer is <strong>B — About 47%</strong>. Young voter turnout hit a record in 2020. Keep going! 💪';
+  result.style.borderColor = correct ? '#c4ff00' : '#ff4b6e';
+  result.style.background = correct ? '#f0fff0' : '#fff5f7';
+  if (correct) {
+    btn.textContent = '🎉 Claim +20 pts!';
+    btn.onclick = () => showSuccess(20, 'Quiz', '🧠');
+  } else {
+    btn.textContent = '🔄 Try Next Challenge';
+    btn.onclick = () => go('s-all-challenges');
+  }
+}
+
+/* ─── POLL CHALLENGE ───────────────────────────────── */
+function selectPoll(el, letter) {
+  document.querySelectorAll('#s-chal-poll .quiz-opt').forEach(o => o.classList.remove('sel'));
+  el.classList.add('sel');
+}
+function submitPoll() {
+  const sel = document.querySelector('#s-chal-poll .quiz-opt.sel');
+  if (!sel) return;
+  const voteText = sel.querySelector('.quiz-opt-txt').textContent.trim();
+  document.getElementById('pollVote').style.display = 'none';
+  document.getElementById('pollResults').style.display = 'block';
+  document.getElementById('pollVoteLabel').innerHTML =
+    'Your vote: <strong style="color:#3d1b8e">' + voteText + '</strong> · Results update live';
+  const btn = document.getElementById('pollBtn');
+  btn.textContent = '🎉 Claim +15 pts!';
+  btn.onclick = () => showSuccess(15, 'Poll', '📊');
+}
+</script>
+</body>
+</html>
